@@ -1,8 +1,60 @@
-import React from 'react';
+import React, { useState } from 'react';
 import './SalesTable.css';
 
 function SalesTable({ sales, onSelectSale, searchType }) {
-  if (sales.length === 0) {
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
+
+  const handleHeaderClick = (key) => {
+    let direction = 'asc';
+    if (sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  };
+
+  const getSortedSales = () => {
+    if (!sortConfig.key) return sales;
+
+    const sorted = [...sales].sort((a, b) => {
+      let aValue = a[sortConfig.key];
+      let bValue = b[sortConfig.key];
+
+      // Manejo especial para campos numéricos
+      if (sortConfig.key === 'valor_total') {
+        aValue = parseFloat(aValue) || 0;
+        bValue = parseFloat(bValue) || 0;
+        return sortConfig.direction === 'asc' ? aValue - bValue : bValue - aValue;
+      }
+
+      // Manejo especial para fechas
+      if (sortConfig.key === 'fecha_venta') {
+        aValue = new Date(aValue).getTime();
+        bValue = new Date(bValue).getTime();
+        return sortConfig.direction === 'asc' ? aValue - bValue : bValue - aValue;
+      }
+
+      // Comparación de strings (A-Z, Z-A)
+      aValue = String(aValue || '').toLowerCase();
+      bValue = String(bValue || '').toLowerCase();
+      
+      if (sortConfig.direction === 'asc') {
+        return aValue.localeCompare(bValue, 'es');
+      } else {
+        return bValue.localeCompare(aValue, 'es');
+      }
+    });
+
+    return sorted;
+  };
+
+  const getSortIndicator = (key) => {
+    if (sortConfig.key !== key) return '';
+    return sortConfig.direction === 'asc' ? ' ↑' : ' ↓';
+  };
+
+  const sortedSales = getSortedSales();
+
+  if (sortedSales.length === 0) {
     return (
       <div className="no-results">
         <div className="no-results-icon">🔍</div>
@@ -18,18 +70,32 @@ function SalesTable({ sales, onSelectSale, searchType }) {
         <table className="sales-table">
           <thead>
             <tr>
-              <th>Número de Venta</th>
-              <th>Cliente</th>
-              <th>Vendedor</th>
-              <th>Teléfono</th>
-              <th>Valor</th>
-              <th>Fecha</th>
-              <th>Estado</th>
+              <th onClick={() => handleHeaderClick('numero_ticket')} className="sortable-header">
+                Número de Venta{getSortIndicator('numero_ticket')}
+              </th>
+              <th onClick={() => handleHeaderClick('usuario_nombre')} className="sortable-header">
+                Cliente{getSortIndicator('usuario_nombre')}
+              </th>
+              <th onClick={() => handleHeaderClick('vendedor_nombre')} className="sortable-header">
+                Vendedor{getSortIndicator('vendedor_nombre')}
+              </th>
+              <th onClick={() => handleHeaderClick('usuario_telefono')} className="sortable-header">
+                Teléfono{getSortIndicator('usuario_telefono')}
+              </th>
+              <th onClick={() => handleHeaderClick('valor_total')} className="sortable-header">
+                Valor{getSortIndicator('valor_total')}
+              </th>
+              <th onClick={() => handleHeaderClick('fecha_venta')} className="sortable-header">
+                Fecha{getSortIndicator('fecha_venta')}
+              </th>
+              <th onClick={() => handleHeaderClick('estado_pago')} className="sortable-header">
+                Estado{getSortIndicator('estado_pago')}
+              </th>
               <th>Acción</th>
             </tr>
           </thead>
           <tbody>
-            {sales.map((sale) => (
+            {sortedSales.map((sale) => (
               <tr key={sale.id} className="sale-row">
                 <td className="numero-ticket">
                   <span className="ticket-badge">{sale.numero_ticket}</span>
